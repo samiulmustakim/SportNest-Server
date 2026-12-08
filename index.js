@@ -309,4 +309,3 @@ app.listen(port, () => {
   console.log(`Server running on port ${port}`);
 });
 
-console.log("REAL AUTH GOOGLE ID:", auth.options.socialProviders?.google?.clientId);
