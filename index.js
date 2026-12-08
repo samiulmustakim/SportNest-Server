@@ -44,6 +44,12 @@ const auth = betterAuth({
     enabled: true,
     requireEmailVerification: false,
   },
+  socialProviders: {
+    google: {
+      clientId: process.env.GOOGLE_CLIENT_ID || "",
+      clientSecret: process.env.GOOGLE_CLIENT_SECRET || "",
+    },
+  },
   advanced: {
     defaultCookieAttributes: {
       sameSite: isProduction ? "none" : "lax",
@@ -76,7 +82,27 @@ const getBetterAuthSession = async (req) => {
   }
 };
 
+const verifyToken = async (req, res, next) => {
+  const token = req.cookies?.sportnest_token;
 
+  if (token) {
+    try {
+      const decoded = jwt.verify(token, process.env.JWT_SECRET);
+      req.user = { email: decoded.email };
+      return next();
+    } catch {
+      return res.status(403).send({ message: "Forbidden" });
+    }
+  }
+
+  const session = await getBetterAuthSession(req);
+  if (session?.user?.email) {
+    req.user = { email: session.user.email };
+    return next();
+  }
+
+  return res.status(401).send({ message: "Unauthorized" });
+};
 
 const cookieOptions = {
   httpOnly: true,
@@ -85,7 +111,17 @@ const cookieOptions = {
   maxAge: 7 * 24 * 60 * 60 * 1000,
 };
 
+app.post("/api/jwt", async (req, res) => {
+  const session = await getBetterAuthSession(req);
+  const email = session?.user?.email || req.body?.email;
 
+  if (!email) {
+    return res.status(401).send({ message: "Unauthorized" });
+  }
+
+  const token = jwt.sign({ email }, process.env.JWT_SECRET, { expiresIn: "7d" });
+  res.cookie("sportnest_token", token, cookieOptions).send({ success: true });
+});
 
 app.post("/api/logout", (req, res) => {
   res
