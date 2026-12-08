@@ -85,17 +85,7 @@ const cookieOptions = {
   maxAge: 7 * 24 * 60 * 60 * 1000,
 };
 
-app.post("/api/jwt", async (req, res) => {
-  const session = await getBetterAuthSession(req);
-  const email = session?.user?.email || req.body?.email;
 
-  if (!email) {
-    return res.status(401).send({ message: "Unauthorized" });
-  }
-
-  const token = jwt.sign({ email }, process.env.JWT_SECRET, { expiresIn: "7d" });
-  res.cookie("sportnest_token", token, cookieOptions).send({ success: true });
-});
 
 app.post("/api/logout", (req, res) => {
   res
